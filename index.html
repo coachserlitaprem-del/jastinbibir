@@ -1,0 +1,80 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Jastinbibir</title>
+<style>body{background:#fff;color:#111;font-family:Arial;padding:16px}h2{text-align:center}input{width:100%;padding:12px;border:1px solid #ccc;border-radius:99px;box-sizing:border-box}button{padding:10px 16px;border-radius:99px;border:0;background:#111;color:#fff;margin-top:8px;cursor:pointer}.r{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #eee;align-items:center}.r img{width:50px;height:50px;border-radius:8px}.i{flex:1}.now{position:fixed;left:10px;right:10px;bottom:10px;background:#111;color:#fff;padding:14px;border-radius:14px;display:none}audio{width:100%}.sec{margin-top:16px}.card{display:inline-block;width:130px;background:#f5f5f5;border-radius:12px;padding:8px;margin:4px;cursor:pointer;vertical-align:top}.card img{width:100%;height:110px;object-fit:cover;border-radius:8px}.card b{font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}</style></head><body>
+<h2>JASTINBIBIR • Music</h2>
+<input id="q" onkeydown="if(event.key==='Enter'){event.preventDefault();cari()}" placeholder="Cari lagu..." value="Justin Bieber"><button type="button" onclick="cari()">Cari</button>
+<div class="sec"><h3>Trending</h3><div id="trend">Loading...</div></div>
+<div class="sec"><h3>Hasil</h3><div id="h">Loading...</div></div>
+<div id="now" class="now"><b id="nt">-</b><br><small id="na">-</small><audio id="au" controls></audio><br><button onclick="goFull()" style="background:#fff;color:#111">Lanjut ke Full</button> <button onclick="document.getElementById('now').style.display='none'" style="background:#333">Tutup</button></div>
+<script>
+let cur=[];
+async function getSongs(q){let r=await fetch('/search?q='+encodeURIComponent(q));let d=await r.json();return d.results||[]}
+async function loadTrend(){try{let a=await getSongs('Top Hits Indonesia');document.getElementById('trend').innerHTML=a.slice(0,6).map((s,i)=>'<div class="card" onclick="playMeFromTrend('+i+')"><img src="'+s.artworkUrl100+'"><b>'+s.trackName+'</b><small>'+s.artistName+'</small></div>').join('');window._trend=a}catch(e){document.getElementById('trend').innerText='Gagal load: '+e.message}}
+function playMeFromTrend(i){let s=window._trend[i];playSong(s)}
+async function cari(){let el=document.getElementById('q');let q=(el.value||'').trim()||'Justin Bieber';el.value=q;el.blur();document.getElementById('h').innerHTML='Loading...';try{let a=await getSongs(q);cur=a;let h='';a.forEach((s,i)=>{h+='<div class="r"><img src="'+s.artworkUrl100+'"><div class="i"><b>'+s.trackName+'</b><br><small>'+s.artistName+'</small></div><button onclick="playMe('+i+')">Play</button></div>'});document.getElementById('h').innerHTML=h||'Gak ketemu'}catch(e){document.getElementById('h').innerHTML='Gagal: '+e.message}}
+function playMe(i){playSong(cur[i])}
+function playSong(s){if(!s)return;document.getElementById('now').style.display='block';document.getElementById('nt').innerText=s.trackName;document.getElementById('na').innerText=s.artistName;window._cur=s;let au=document.getElementById('au');au.src=s.previewUrl;au.play()}
+function goFull(){let s=window._cur;if(!s)return;let au=document.getElementById('au');au.src='/full?q='+encodeURIComponent(s.artistName+' '+s.trackName);au.play()}
+loadTrend();cari();
+</script>
+
+
+
+<div class="sec" style="background:#f5f5f5;padding:14px;border-radius:14px">
+<h3>⭐ Kasih Rating Buat Web Ini</h3>
+<p id="rateInfo" style="font-size:13px;color:#666">Loading rating...</p>
+<div style="display:flex;gap:6px;margin:10px 0;align-items:center">
+<button type="button" onclick="setStar(1)" id="s1" style="font-size:34px;background:#fff;border:1px solid #ddd;border-radius:10px;padding:6px 10px">🤍</button>
+<button type="button" onclick="setStar(2)" id="s2" style="font-size:34px;background:#fff;border:1px solid #ddd;border-radius:10px;padding:6px 10px">🤍</button>
+<button type="button" onclick="setStar(3)" id="s3" style="font-size:34px;background:#fff;border:1px solid #ddd;border-radius:10px;padding:6px 10px">🤍</button>
+<button type="button" onclick="setStar(4)" id="s4" style="font-size:34px;background:#fff;border:1px solid #ddd;border-radius:10px;padding:6px 10px">🤍</button>
+<button type="button" onclick="setStar(5)" id="s5" style="font-size:34px;background:#fff;border:1px solid #ddd;border-radius:10px;padding:6px 10px">🤍</button>
+<span id="starLabel" style="font-size:14px;color:#666"></span>
+</div>
+<input id="namaUser" placeholder="Nama lu..." style="margin-top:8px">
+<input id="komen" placeholder="Komen lu (opsional)..." style="margin-top:8px">
+<button type="button" onclick="kirimRating()" style="width:100%">Kirim Rating ⭐</button>
+<h4 style="margin-top:14px">🏆 Papan Nama Yang Udah Ngerating</h4>
+<div id="komenList" style="margin-top:10px;font-size:13px"></div>
+</div>
+<script>
+var _stars = 0;
+function setStar(n){
+  _stars = n;
+  for(var i=1;i<=5;i++){
+    var b = document.getElementById('s'+i);
+    if(b) b.innerText = i<=n ? '⭐' : '🤍';
+  }
+  var lab = document.getElementById('starLabel');
+  if(lab) lab.innerText = n + '/5 - Kepilih!';
+  console.log('bintang kepilih', n);
+}
+async function loadRating(){
+  try{
+    let r = await fetch('/ratings');
+    let d = await r.json();
+    document.getElementById('rateInfo').innerText = d.total ? ('Rata-rata: ⭐ ' + d.avg + ' / 5 dari ' + d.total + ' orang') : 'Belum ada yang rating, jadi yang pertama!';
+    let list = d.list || [];
+    document.getElementById('komenList').innerHTML = list.map((c,i)=>{
+      let med = i==0?'🥇':i==1?'🥈':i==2?'🥉':'#'+(i+1);
+      return '<div style="background:#fff;padding:10px;border-radius:10px;margin-bottom:6px;display:flex;gap:8px;align-items:center"><b style="font-size:18px">'+med+'</b><div><b>'+(c.nama||'Anonim')+'</b> - '+('⭐'.repeat(c.stars))+'<br><small style="color:#666">'+(c.komen||'(tanpa komen)')+'</small></div></div>';
+    }).join('') || '<p style="color:#888">Belum ada yang rating, jadi yang pertama!</p>';
+  }catch(e){ document.getElementById('rateInfo').innerText = 'Gagal load rating: ' + e.message; }
+}
+async function kirimRating(){
+  if(!_stars){ alert('Pencet bintangnya dulu!'); return; }
+  let nama = document.getElementById('namaUser').value.trim();
+  if(!nama){ alert('Isi nama lu dulu!'); return; }
+  let komen = document.getElementById('komen').value;
+  fetch('/rate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stars:_stars,komen:kommen,nama:nama})}).then(r=>r.json()).then(d=>{
+    if(d.ok){ alert('Makasih ratingnya! ⭐ ' + _stars); document.getElementById('komen').value=''; loadRating(); }
+    else{ alert('Gagal kirim: ' + (d.error||'unknown')); }
+  }).catch(e=>alert('Gagal kirim: '+e.message));
+}
+loadRating(); }
+    else{ alert('Gagal kirim: ' + (d.error||'unknown')); }
+  }catch(e){ alert('Gagal kirim: ' + e.message); }
+}
+loadRating();
+</script>
+
+</body></html>
